@@ -1,0 +1,70 @@
+<div id="titled-container" style="width:100%; max-width:300px; font-family: 'Segoe UI', Arial, sans-serif; background: #ffffff; border-radius: 15px; border: 1px solid #0066ff; overflow: hidden;">
+    
+    <div style="background: #0066ff; color: white; font-size: 13px; font-weight: 800; padding: 10px; text-align: center;">
+        🎖️ TITLED ALIENS
+    </div>
+
+    <div id="titled-list" style="padding: 10px; max-height: 250px; overflow-y: auto; background: #f3f7ff;">
+        <div style="font-size: 11px; color: #666; text-align: center; padding: 20px;">Scanning Neptune for Titles...</div>
+    </div>
+
+    <div id="status-box" style="font-size: 9px; color: #999; text-align: center; padding: 5px; background: #fff; border-top: 1px solid #eee;">
+        Checking API...
+    </div>
+</div>
+
+<script>
+async function fetchTitledMembers() {
+    const clubSlug = 'alien-chess-hub';
+    const listElement = document.getElementById('titled-list');
+    const statusBox = document.getElementById('status-box');
+    
+    try {
+        const response = await fetch(`https://api.chess.com/pub/club/${clubSlug}/members`);
+        
+        if (!response.ok) throw new Error('API unreachable');
+        
+        const data = await response.json();
+        
+        // Chess.com splits members into these 3 groups
+        const sections = ['weekly', 'monthly', 'all_time'];
+        let allFound = [];
+
+        sections.forEach(section => {
+            if (data[section]) {
+                data[section].forEach(m => {
+                    if (m.title) { allFound.push(m); }
+                });
+            }
+        });
+
+        // Remove duplicates by username
+        const uniqueTitled = Array.from(new Map(allFound.map(item => [item.username, item])).values());
+
+        if (uniqueTitled.length === 0) {
+            listElement.innerHTML = `<div style="font-size: 11px; color: #999; text-align: center; padding: 15px;">No titled aliens found in the hub yet.</div>`;
+            statusBox.innerText = "API Connected: 0 Found";
+            return;
+        }
+
+        listElement.innerHTML = ''; 
+        uniqueTitled.forEach(player => {
+            const row = document.createElement('div');
+            row.style = "display: flex; align-items: center; justify-content: space-between; background: #fff; margin-bottom: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid #dce7ff;";
+            row.innerHTML = `
+                <span style="font-size: 12px; font-weight: 800; color: #333;">@${player.username}</span>
+                <span style="background: #ff3366; color: white; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 4px;">${player.title}</span>
+            `;
+            listElement.appendChild(row);
+        });
+
+        statusBox.innerText = `Success: ${uniqueTitled.length} Titled Players`;
+
+    } catch (error) {
+        listElement.innerHTML = `<div style="font-size: 11px; color: #ff0033; text-align: center; padding: 15px;">Connection Blocked</div>`;
+        statusBox.innerText = "Error: Check Console";
+    }
+}
+
+fetchTitledMembers();
+</script>
